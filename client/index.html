@@ -42,7 +42,9 @@
       border-radius: 6px;
       color: white;
       font-size: 14px;
+      font-weight: 600;
     }
+    #upgrade:hover { background: #059669; }
     #status {
       margin-top: 16px;
       padding: 12px;
@@ -57,22 +59,39 @@
       font-weight: bold;
       color: #2563eb;
     }
+    .banner {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 6px;
+      margin-top: 16px;
+      background: #fef3c7;
+      border: 1px solid #fde68a;
+      color: #78350f;
+      font-size: 14px;
+    }
+    .banner.success {
+      background: #d1fae5;
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
   </style>
 </head>
 <body>
   <h1>API Monetization Demo</h1>
-  <p class="subtitle">Token-bucket rate limiting with free & pro tiers.</p>
+  <p class="subtitle">Token-bucket rate limiting with free & paywalled pro tier.</p>
 
   <div class="card">
     <label for="tier">API Key / Tier</label>
     <select id="tier">
-      <option value="free_user">free_user (5 req, 1/s refill)</option>
-      <option value="pro_user">pro_user (100 req, 5/s refill)</option>
+      <option value="free_user">free_user (3 req burst, 1 token / 5s)</option>
+      <option value="pro_user">pro_user (20 req burst, 1 token / 1s) — requires subscription</option>
     </select>
+
+    <div id="banner" class="banner"></div>
 
     <div style="margin-top: 16px;">
       <button id="fetchBtn">Fetch /api</button>
-      <a id="upgrade" href="https://buy.stripe.com/test_placeholder">Upgrade to Pro</a>
+      <a id="upgrade" href="#">Upgrade to Pro →</a>
     </div>
 
     <div style="margin-top: 20px;">
