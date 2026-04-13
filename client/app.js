@@ -76,6 +76,9 @@ if (new URLSearchParams(location.search).get('upgraded') === '1') {
   banner.className = 'banner success';
   banner.style.display = 'block';
   tierSelect.value = 'pro_user';
+  upgradeBtn.style.display = 'none';
+  statusEl.textContent = 'Pro unlocked. Click "Fetch /api" to try it.';
+  remainingEl.textContent = '—';
   history.replaceState({}, '', '/');
 }
 
