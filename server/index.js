@@ -1,7 +1,7 @@
 const express = require('express');
 const path = require('path');
 const users = require('./users');
-const { allowRequest, getRemaining } = require('./rateLimiter');
+const { allowRequest, getRemaining, resetBucket } = require('./rateLimiter');
 const { isSubscribed, activate } = require('./subscriptions');
 
 const app = express();
@@ -12,13 +12,13 @@ const PORT = 3000;
 // ?client_reference_id=pro_user so we know who to upgrade on success.
 const STRIPE_PAYMENT_LINK =
   process.env.STRIPE_PAYMENT_LINK ||
-  'https://buy.stripe.com/test_PLACEHOLDER_REPLACE_ME';
+  'https://buy.stripe.com/test_bJefZi75F14FbEi68k2oE00';
 
 app.use(express.static(path.join(__dirname, '..', 'client')));
 
 // Expose the Stripe URL (and the success redirect target) to the frontend.
 app.get('/config', (req, res) => {
-  const successUrl = `${req.protocol}://${req.get('host')}/success?user={CHECKOUT_SESSION_CLIENT_REFERENCE_ID}`;
+  const successUrl = `http://localhost:3000/success?user={CHECKOUT_SESSION_CLIENT_REFERENCE_ID}`;
   res.json({ paymentLink: STRIPE_PAYMENT_LINK, successUrl });
 });
 
@@ -29,10 +29,14 @@ app.get('/config', (req, res) => {
 // For production, replace this with a Stripe webhook listening to
 // checkout.session.completed — query params are trivially spoofable.
 app.get('/success', (req, res) => {
-  const userId = req.query.user;
-  if (userId && users[userId]) {
-    activate(userId);
-  }
+  // Activate the user passed via client_reference_id if present,
+  // otherwise fall back to pro_user (our only paywalled tier).
+  // This makes the demo robust even when Stripe drops the template var.
+  const userId = req.query.user && users[req.query.user] ? req.query.user : 'pro_user';
+  activate(userId);
+  console.log(`[stripe] /success activated ${userId} (query.user=${req.query.user ?? 'none'})`);
+  // Reset their bucket so the first post-upgrade request always succeeds.
+  resetBucket(userId);
   res.redirect('/?upgraded=1');
 });
 

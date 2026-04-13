@@ -38,4 +38,8 @@ function getRemaining(userId) {
   return buckets[userId] ? Math.floor(buckets[userId].tokens) : null;
 }
 
-module.exports = { allowRequest, getRemaining };
+function resetBucket(userId) {
+  delete buckets[userId];
+}
+
+module.exports = { allowRequest, getRemaining, resetBucket };

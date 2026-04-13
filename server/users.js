@@ -7,8 +7,8 @@ const users = {
   },
   pro_user: {
     tier: 'pro',
-    limit: 20,
-    refillRate: 1, // 1 token per second
+    limit: 500,
+    refillRate: 50, // feels effectively unlimited for demo purposes
     requiresSubscription: true,
   },
 };
