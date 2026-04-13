@@ -1,58 +1,70 @@
 # API Monetization Workshop
 
-A 1-hour workshop teaching API monetization and rate limiting with the Token Bucket algorithm, plus a working Stripe paywall.
+A 1-hour workshop: rate-limit a free API tier with the Token Bucket algorithm, then paywall a pro tier with Stripe.
 
-## Stack
-- Backend: Node.js + Express
-- Frontend: Vanilla HTML/JS
-- Payments: Stripe Payment Links
-- No database (in-memory state)
+**Stack:** Node + Express · Vanilla HTML/JS · Stripe Payment Links · no database
 
-## Setup
+---
+
+## Workshop Steps
+
+### 1. Run the starter
 
 ```bash
-cd monetize-workshop
 npm install
-STRIPE_PAYMENT_LINK="https://buy.stripe.com/test_XXXX" npm start
+npm start        # http://localhost:3000
 ```
 
-Open http://localhost:3000
+Open the UI, pick `free_user`, click **Fetch /api**. It 429s immediately — because the rate limiter is a stub that always denies.
 
-## Tiers
+### 2. Implement the Token Bucket (free-tier rate limiting)
 
-| Tier       | Burst | Refill          | Paywall |
-|------------|-------|-----------------|---------|
-| free_user  | 3     | 1 token / 5 s   | No      |
-| pro_user   | 20    | 1 token / 1 s   | Yes     |
+Open [server/rateLimiter.js](server/rateLimiter.js) and implement `allowRequest(userId, tier)`. Follow the TODO comment:
+- Per-user bucket with capacity `limit`, refilled at `refillRate` tokens/sec.
+- Refill passively using elapsed time (no `setInterval`).
+- Return `true` when a token is available (and decrement), `false` otherwise.
 
-Pro requests return **402 Payment Required** until the user completes Stripe checkout.
+Test: spam **Fetch /api** as `free_user`. First 3 succeed, then 429. Wait 5 s, 1 more succeeds.
 
-## Stripe setup (test mode)
+### 3. Verify the pro paywall
 
-1. Create a free Stripe account at https://dashboard.stripe.com/register and stay in **Test mode**.
-2. Create a Product + recurring Price (e.g. "Pro API — $10/mo").
-3. Go to **Payment Links → New** and pick that price.
-4. Under "After payment", choose **Don't show confirmation page → Redirect to your website** and set:
+Select `pro_user` and click Fetch. You should get **402 Payment Required** and an **Upgrade to Pro** button. The paywall is already wired in [server/index.js](server/index.js) — read it to see how it works.
+
+### 4. Set up Stripe (test mode)
+
+1. Sign up at https://dashboard.stripe.com/register and stay in **Test mode**.
+2. **Products → Add product** → create one with a recurring price (e.g. "Pro API – $10/mo").
+3. **Payment Links → New** → pick the price.
+4. Under **After payment**, choose *Redirect to your website* and paste **literally**:
    ```
    http://localhost:3000/success?user={CHECKOUT_SESSION_CLIENT_REFERENCE_ID}
    ```
-5. Save and copy the payment link URL (looks like `https://buy.stripe.com/test_XXXX`).
-6. Export it before starting the server:
-   ```bash
-   export STRIPE_PAYMENT_LINK="https://buy.stripe.com/test_XXXX"
-   npm start
-   ```
-7. To test: select **pro_user**, click Fetch → 402 → click **Upgrade to Pro** → pay with card `4242 4242 4242 4242` (any future date, any CVC) → you're redirected back and pro_user now works.
+   Stripe substitutes the template variable at redirect time.
+   > If Stripe rejects `http://localhost` URLs, run `ngrok http 3000` and use the HTTPS tunnel URL instead.
+5. Copy the payment link (`https://buy.stripe.com/test_XXXX`).
 
-> ⚠️ The `/success` endpoint trusts a query param. That's fine for a workshop demo but **not** for production — in production, listen to the `checkout.session.completed` webhook instead. See [Stripe webhook docs](https://stripe.com/docs/webhooks).
+### 5. Wire the link into the app
 
-## Workshop Flow
+```bash
+export STRIPE_PAYMENT_LINK="https://buy.stripe.com/test_XXXX"
+npm start
+```
 
-1. Explore tiers in [server/users.js](server/users.js).
-2. Implement the Token Bucket algorithm in [server/rateLimiter.js](server/rateLimiter.js).
-3. Spam the free tier → hit 429 → see upgrade CTA.
-4. Try pro → hit 402 → complete Stripe checkout → pro unlocked.
+### 6. Test the full upgrade flow
+
+1. Select `pro_user` → Fetch → 402 → click **Upgrade to Pro**.
+2. Pay with test card `4242 4242 4242 4242` (any future expiry, any CVC).
+3. Stripe redirects back to `/success` → flag flips → you land on `/?upgraded=1`.
+4. Click Fetch — pro now works with a 500-token bucket.
+
+### 7. (Stretch) Harden for production
+
+- Replace `/success` with a **Stripe webhook** listening for `checkout.session.completed`. Query params are spoofable.
+- Persist subscriptions to a real database.
+- Listen for `customer.subscription.deleted` to downgrade users.
+
+---
 
 ## Branches
-- `main`: starter code with a stubbed `allowRequest`.
-- `solution`: completed Token Bucket using passive time-based refill.
+- `main` — starter with stubbed `allowRequest`.
+- `solution` — completed Token Bucket using passive time-based refill.

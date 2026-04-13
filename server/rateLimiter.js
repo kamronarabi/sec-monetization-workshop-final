@@ -1,36 +1,31 @@
 const users = require('./users');
 
+// Per-user state: { tokens, lastRefill }
 const buckets = {};
 
-/**
- * Token Bucket algorithm with passive (lazy) refill.
- *
- * Instead of using setInterval to add tokens, we compute how many tokens
- * should have accumulated since the last request based on elapsed time.
- * This is O(1) per request and scales to any number of users.
- */
+// Token Bucket with passive (time-based) refill — O(1) per request, no timers.
 function allowRequest(userId, tier) {
   const config = users[tier];
   if (!config) return false;
 
   const now = Date.now();
 
+  // New user: start with a full bucket.
   if (!buckets[userId]) {
     buckets[userId] = { tokens: config.limit, lastRefill: now };
   }
-
   const bucket = buckets[userId];
 
+  // Refill based on elapsed time since the last request, capped at limit.
   const elapsedSeconds = (now - bucket.lastRefill) / 1000;
-  const refill = elapsedSeconds * config.refillRate;
-  bucket.tokens = Math.min(config.limit, bucket.tokens + refill);
+  bucket.tokens = Math.min(config.limit, bucket.tokens + elapsedSeconds * config.refillRate);
   bucket.lastRefill = now;
 
+  // Consume one token if available.
   if (bucket.tokens >= 1) {
     bucket.tokens -= 1;
     return true;
   }
-
   return false;
 }
 
