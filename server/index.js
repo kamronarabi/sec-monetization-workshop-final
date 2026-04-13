@@ -10,7 +10,7 @@ const PORT = 3000;
 // TODO: Create a Stripe Payment Link and export STRIPE_PAYMENT_LINK. See README.
 const STRIPE_PAYMENT_LINK =
   process.env.STRIPE_PAYMENT_LINK ||
-  'https://buy.stripe.com/test_PLACEHOLDER_REPLACE_ME';
+  'https://buy.stripe.com/YOUR_PAYMENT_LINK_HERE';
 
 app.use(express.static(path.join(__dirname, '..', 'client')));
 
