@@ -1,5 +1,4 @@
-// In-memory subscription store. In production, back this with a database
-// and Stripe webhooks (checkout.session.completed, customer.subscription.deleted).
+// In-memory subscription store. Production: back with a DB + Stripe webhooks.
 const subscribed = new Set();
 
 function isSubscribed(userId) {

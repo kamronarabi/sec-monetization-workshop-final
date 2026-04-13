@@ -4,9 +4,10 @@
   "description": "1-hour workshop on API monetization and rate limiting",
   "main": "server/index.js",
   "scripts": {
-    "start": "node server/index.js"
+    "start": "nodemon server/index.js"
   },
   "dependencies": {
-    "express": "^4.19.2"
+    "express": "^4.19.2",
+    "nodemon": "^3.1.14"
   }
 }
