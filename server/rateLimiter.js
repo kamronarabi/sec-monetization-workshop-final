@@ -5,28 +5,25 @@ const buckets = {};
 
 // Token Bucket with passive (time-based) refill — O(1) per request, no timers.
 function allowRequest(userId, tier) {
-  const config = users[tier];
-  if (!config) return false;
+  const config = users[tier];                  // look up this tier's capacity + refill rate
+  if (!config) return false;                   // unknown tier → deny
 
-  const now = Date.now();
+  const now = Date.now();                      // timestamp in ms, used for refill math
 
-  // New user: start with a full bucket.
-  if (!buckets[userId]) {
-    buckets[userId] = { tokens: config.limit, lastRefill: now };
+  if (!buckets[userId]) {                      // first time we've seen this user?
+    buckets[userId] = { tokens: config.limit, lastRefill: now }; // start full
   }
-  const bucket = buckets[userId];
+  const bucket = buckets[userId];              // grab their bucket state
 
-  // Refill based on elapsed time since the last request, capped at limit.
-  const elapsedSeconds = (now - bucket.lastRefill) / 1000;
-  bucket.tokens = Math.min(config.limit, bucket.tokens + elapsedSeconds * config.refillRate);
-  bucket.lastRefill = now;
+  const elapsedSeconds = (now - bucket.lastRefill) / 1000;       // time since last check
+  bucket.tokens = Math.min(config.limit, bucket.tokens + elapsedSeconds * config.refillRate); // add refill, cap at capacity
+  bucket.lastRefill = now;                     // mark this moment as the new "last refill"
 
-  // Consume one token if available.
-  if (bucket.tokens >= 1) {
-    bucket.tokens -= 1;
-    return true;
+  if (bucket.tokens >= 1) {                    // enough for one request?
+    bucket.tokens -= 1;                        // spend a token
+    return true;                               // allow it
   }
-  return false;
+  return false;                                // bucket empty → 429
 }
 
 function getRemaining(userId) {
